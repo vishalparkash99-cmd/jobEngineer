@@ -30,7 +30,7 @@ export function LoginForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
       });
-      const data = await response.json();
+      const data: { error?: string } = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Login failed");
       router.push("/");
       router.refresh();
@@ -100,7 +100,7 @@ export function RegisterForm() {
           password: form.get("password"),
         }),
       });
-      const data = await response.json();
+      const data: { error?: string } = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Registration failed");
       router.push("/settings/ai");
       router.refresh();
