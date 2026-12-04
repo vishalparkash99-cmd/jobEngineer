@@ -22,9 +22,6 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate"
   },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
-  },
   "dependencies": {
     "@ai-sdk/anthropic": "3.0.146",
     "@ai-sdk/google": "3.0.152",
@@ -71,6 +68,13 @@
     "vitest": "^3.2.4"
   },
   "engines": {
-    "node": ">=20.9"
+    "node": "22.x"
+  },
+  "allowScripts": {
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "esbuild": true,
+    "msgpackr-extract": true,
+    "prisma": true
   }
 }
