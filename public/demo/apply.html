@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Demo Application — JobPilot AI</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07080d;
+        --panel: #0d1019;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #e9ebf5;
+        --muted: #8a90a6;
+        --primary: #7c6cff;
+        --success: #34d399;
+        --input: rgba(255, 255, 255, 0.05);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 100% -10%, rgba(124, 108, 255, 0.16), transparent 60%),
+          radial-gradient(700px 500px at -10% 20%, rgba(56, 189, 248, 0.08), transparent 55%),
+          var(--bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 18px;
+      }
+      .shell { width: 100%; max-width: 760px; }
+      .brand {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
+        font-size: 13px; color: var(--muted); letter-spacing: 0.02em;
+      }
+      .logo {
+        width: 30px; height: 30px; border-radius: 9px;
+        background: linear-gradient(135deg, #7c6cff, #38bdf8);
+        display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px;
+      }
+      .card {
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.015)), var(--panel);
+        border-radius: 20px;
+        padding: 28px;
+        box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9);
+      }
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        border: 1px solid rgba(251, 191, 36, 0.28); background: rgba(251, 191, 36, 0.1);
+        color: #fcd34d; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600;
+      }
+      h1 { font-size: 26px; margin: 12px 0 4px; letter-spacing: -0.02em; }
+      .company { color: var(--muted); font-size: 14px; }
+      .meta { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: var(--muted); }
+      .divider { height: 1px; background: var(--border); margin: 22px 0; }
+      .grid { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+      @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } .card { padding: 20px; } }
+      label { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+      input, textarea {
+        width: 100%; border-radius: 12px; border: 1px solid var(--border);
+        background: var(--input); color: var(--text); padding: 11px 12px; font-size: 14px;
+        font-family: inherit; outline: none;
+      }
+      input:focus, textarea:focus { border-color: rgba(124, 108, 255, 0.6); box-shadow: 0 0 0 3px rgba(124, 108, 255, 0.16); }
+      textarea { min-height: 130px; resize: vertical; }
+      input[type="file"] { padding: 9px; font-size: 12px; color: var(--muted); }
+      .full { grid-column: 1 / -1; }
+      .actions { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      button {
+        border: 0; border-radius: 12px; background: var(--primary); color: #fff;
+        padding: 12px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+        box-shadow: 0 10px 30px -14px rgba(124, 108, 255, 0.9);
+      }
+      button:hover { background: #8b7dff; }
+      .hint { font-size: 11px; color: var(--muted); }
+      .error {
+        display: none; margin-top: 16px; border: 1px solid rgba(248, 113, 113, 0.3);
+        background: rgba(248, 113, 113, 0.1); color: #fca5a5;
+        border-radius: 12px; padding: 10px 12px; font-size: 12px;
+      }
+      .confirmation {
+        display: none; text-align: center; padding: 26px 8px;
+      }
+      .confirmation .tick {
+        width: 62px; height: 62px; margin: 0 auto 16px; border-radius: 50%;
+        background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35);
+        display: grid; place-items: center; font-size: 28px; color: var(--success);
+      }
+      .confirmation h2 { margin: 0 0 8px; font-size: 22px; }
+      .confirmation p { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+      .ref { display: inline-block; margin-top: 14px; font-family: ui-monospace, monospace; font-size: 12px; color: #c7bfff; background: rgba(124,108,255,0.12); border: 1px solid rgba(124,108,255,0.25); border-radius: 999px; padding: 6px 12px; }
+      .footer { margin-top: 16px; font-size: 11px; color: var(--muted); line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="brand"><div class="logo">J</div> JobPilot AI · local demo form</div>
+      <div class="card">
+        <div id="form-view">
+          <span class="badge">Demo fixture · no external submission</span>
+          <h1 id="job-title">Demo Application</h1>
+          <div class="company" id="job-company">JobPilot AI</div>
+          <div class="meta">
+            <span id="job-location">Local demo</span>
+            <span>This page never sends your data anywhere.</span>
+          </div>
+          <div class="divider"></div>
+
+          <form id="application-form" novalidate>
+            <div class="grid">
+              <div>
+                <label for="full-name">Full name</label>
+                <input id="full-name" name="fullName" autocomplete="name" required />
+              </div>
+              <div>
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" required />
+              </div>
+              <div>
+                <label for="phone">Phone</label>
+                <input id="phone" name="phone" type="tel" autocomplete="tel" />
+              </div>
+              <div>
+                <label for="location">Current location</label>
+                <input id="location" name="location" autocomplete="address-level2" />
+              </div>
+              <div class="full">
+                <label for="cover-letter">Cover letter</label>
+                <textarea id="cover-letter" name="coverLetter" placeholder="A short note to the hiring team…"></textarea>
+              </div>
+              <div class="full">
+                <label for="resume">Resume</label>
+                <input id="resume" name="resume" type="file" accept=".pdf,.doc,.docx" />
+                <div class="hint">PDF preferred. The file stays in your browser on this demo page.</div>
+              </div>
+            </div>
+            <div class="error" id="form-error">Please fill the required fields before submitting.</div>
+            <div class="actions">
+              <button id="submit-application" type="submit">Submit application</button>
+              <span class="hint">Demo only — used by the Playwright workflow test.</span>
+            </div>
+          </form>
+        </div>
+
+        <div class="confirmation" id="confirmation-view" data-testid="confirmation" hidden>
+          <div class="tick">✓</div>
+          <h2>Application submitted</h2>
+          <p>Thanks — this demo application was accepted locally.</p>
+          <p id="confirmation-detail">No data left your machine.</p>
+          <div class="ref" id="confirmation-ref">DEMO-000000</div>
+        </div>
+      </div>
+      <p class="footer">
+        This is an isolated test fixture served by JobPilot AI. It is not affiliated with any employer and is never
+        used for real applications.
+      </p>
+    </div>
+
+    <script>
+      const JOBS = {
+        "senior-fullstack-mohali": { title: "Senior Full-Stack Engineer", company: "Northstar Labs", location: "Mohali, Punjab" },
+        "ai-engineer-remote": { title: "AI Engineer (LLM Applications)", company: "Cortex Works", location: "Remote" },
+        "frontend-hybrid-mohali": { title: "Frontend Engineer", company: "PixelForge", location: "Mohali, Punjab · Hybrid" },
+        "backend-mohali": { title: "Backend Engineer", company: "Ledgerline", location: "Mohali, Punjab" },
+        "devops-remote": { title: "DevOps Engineer", company: "Cloudspan", location: "Remote" },
+        "data-engineer-remote": { title: "Data Engineer", company: "Signalary", location: "Remote" },
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const slug = params.get("role") || params.get("job") || "";
+      const job = JOBS[slug] || { title: "Demo Application", company: "JobPilot AI", location: "Local demo" };
+      document.title = `${job.title} — ${job.company} · Demo Application`;
+      document.getElementById("job-title").textContent = job.title;
+      document.getElementById("job-company").textContent = `${job.company} · Demo employer`;
+      document.getElementById("job-location").textContent = job.location;
+
+      const form = document.getElementById("application-form");
+      const errorBox = document.getElementById("form-error");
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const name = document.getElementById("full-name").value.trim();
+        const email = document.getElementById("email").value.trim();
+        if (!name || !email) {
+          errorBox.style.display = "block";
+          return;
+        }
+        errorBox.style.display = "none";
+        const ref = "DEMO-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+        const view = document.getElementById("confirmation-view");
+        view.hidden = false;
+        view.style.display = "block";
+        document.getElementById("form-view").style.display = "none";
+        document.getElementById("confirmation-ref").textContent = ref;
+        document.getElementById("confirmation-detail").textContent =
+          `${name}, your demo application for ${job.title} at ${job.company} was recorded locally.`;
+        view.setAttribute("data-confirmation", ref);
+      });
+    </script>
+  </body>
+</html>
