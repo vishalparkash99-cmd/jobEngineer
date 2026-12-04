@@ -113,8 +113,12 @@ export function ApplicationRow({ application, job, documents, score, application
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Submission failed.");
-      setMessage(data.channel === "EMAIL" ? "Emailed successfully." : "Submitted through the browser workflow.");
-      setStatus(data.channel === "EMAIL" ? "EMAIL_SENT" : "SUBMITTED");
+      if (data.queued) {
+        setMessage("Queued for submission.");
+      } else {
+        setMessage(data.channel === "EMAIL" ? "Emailed successfully." : "Submitted through the browser workflow.");
+        setStatus(data.channel === "EMAIL" ? "EMAIL_SENT" : "SUBMITTED");
+      }
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Submission failed.");

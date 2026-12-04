@@ -58,9 +58,11 @@ export function JobActions(props: Props) {
           ? "Match recomputed."
           : action === "documents"
             ? "Tailored documents generated."
-            : data.channel === "EMAIL"
-              ? "Application emailed successfully."
-              : "Application submitted through the browser workflow.",
+            : data.queued
+              ? "Application queued for the worker."
+              : data.channel === "EMAIL"
+                ? "Application emailed successfully."
+                : "Application submitted through the browser workflow.",
       );
       router.refresh();
       return data;

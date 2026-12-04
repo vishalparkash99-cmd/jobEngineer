@@ -31,7 +31,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       return Response.json({ error: "Explicit approval is required for this application." }, { status: 409 });
     }
 
-    if (parsed.data.sync === false) {
+    const shouldQueue = parsed.data.sync === false || Boolean(process.env.VERCEL);
+    if (shouldQueue) {
       const job = await enqueueApplication(user.id, id, {
         approved: parsed.data.approved,
         trigger: "manual",

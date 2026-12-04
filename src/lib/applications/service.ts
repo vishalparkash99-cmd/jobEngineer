@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/db";
 import { getOrCreateSettings } from "@/lib/services/settings";
 import { sendApplicationEmail } from "@/lib/email/send";
-import { runWebsiteApplication } from "@/lib/automation/runner";
 import { logActivity } from "@/lib/activity";
 import { getGmailStatus } from "@/lib/email/gmail";
 
@@ -117,6 +116,7 @@ export async function submitApplication(input: {
     );
   }
 
+  const { runWebsiteApplication } = await import("@/lib/automation/runner");
   const result = await runWebsiteApplication({
     userId: input.userId,
     applicationId: application.id,
