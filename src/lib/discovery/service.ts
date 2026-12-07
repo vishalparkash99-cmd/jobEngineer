@@ -84,6 +84,33 @@ export async function runDiscovery(options: DiscoveryOptions): Promise<{
             result.duplicates += 1;
             continue;
           }
+          const preferredCompanies = ((settings as { preferredCompanies?: string[] }).preferredCompanies ?? []).map((c) => c.trim().toLowerCase()).filter(Boolean);
+          // preferredCompanies is a soft preference (not a hard filter) to avoid hiding opportunities.
+
+          const targetTitles = ((settings as { targetJobTitles?: string[] }).targetJobTitles ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+          if (targetTitles.length > 0) {
+            const title = normalized.title.toLowerCase();
+            const matchesTitle = targetTitles.some((t) => title.includes(t) || t.includes(title));
+            if (!matchesTitle) {
+              result.duplicates += 1;
+              continue;
+            }
+          }
+
+          const workMode = ((settings as { workMode?: string }).workMode ?? "ANY").toUpperCase();
+          if (workMode === "REMOTE" && !normalized.remote) { result.duplicates += 1; continue; }
+          if (workMode === "HYBRID" && !normalized.hybrid) { result.duplicates += 1; continue; }
+          if (workMode === "ONSITE" && (normalized.remote || normalized.hybrid)) { result.duplicates += 1; continue; }
+
+          const minSalary = (settings as { minSalary?: number | null }).minSalary;
+          if (typeof minSalary === "number" && minSalary > 0) {
+            const jobMax = normalized.salaryMax ?? normalized.salaryMin ?? null;
+            if (jobMax !== null && jobMax < minSalary) {
+              result.duplicates += 1;
+              continue;
+            }
+          }
+
           if (settings.maxJobAgeDays > 0 && normalized.postedAt) {
             const ageDays = (Date.now() - normalized.postedAt.getTime()) / 86_400_000;
             if (ageDays > settings.maxJobAgeDays) {

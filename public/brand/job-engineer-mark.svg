@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Job Engineer mark">
+  <defs>
+    <linearGradient id="jeMark" x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 14h18v24c0 8.4-4.9 13.5-12.8 13.5-3.9 0-7.3-.9-10-2.7l3.2-6.1c1.8 1.2 3.8 1.9 5.9 1.9 3.5 0 5.7-2 5.7-6.4V20.8H18V14Z" fill="url(#jeMark)"/>
+  <path d="M40.2 37.8 53 25l2.1 10.8-4.8-1.5-7.4 7.5-2.7-4Z" fill="url(#jeMark)"/>
+</svg>

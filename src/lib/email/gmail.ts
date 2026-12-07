@@ -198,7 +198,7 @@ export function buildMimeMessage(input: {
   attachments?: EmailAttachment[];
   replyTo?: string;
 }) {
-  const boundary = `jobpilot_${Date.now().toString(36)}`;
+  const boundary = `job-engineer_${Date.now().toString(36)}`;
   const lines: string[] = [];
   lines.push(`From: ${input.from}`);
   lines.push(`To: ${input.to}`);

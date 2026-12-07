@@ -56,7 +56,7 @@ async function registerSchedules() {
   try {
     const scheduler = getQueue(QUEUE_NAMES.scheduler);
     await scheduler.upsertJobScheduler(
-      "jobpilot-hourly-tick",
+      "job-engineer-hourly-tick",
       { every: 60 * 60 * 1000 },
       { name: "tick", data: {}, opts: { removeOnComplete: { count: 50 } } },
     );
@@ -80,5 +80,5 @@ async function shutdown(signal: string) {
 process.on("SIGINT", () => void shutdown("SIGINT"));
 process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
-console.log("[worker] JobPilot AI workers started");
+console.log("[worker] Job Engineer workers started");
 void registerSchedules();

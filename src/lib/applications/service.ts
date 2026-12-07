@@ -3,6 +3,7 @@ import { getOrCreateSettings } from "@/lib/services/settings";
 import { sendApplicationEmail } from "@/lib/email/send";
 import { logActivity } from "@/lib/activity";
 import { getGmailStatus } from "@/lib/email/gmail";
+import { notifyUser } from "@/lib/notifications";
 
 export const SUBMITTED_STATUSES = ["SUBMITTED", "EMAIL_SENT", "INTERVIEW"] as const;
 
@@ -71,6 +72,9 @@ export async function submitApplication(input: {
   ]);
   if (!application) throw new Error("Application not found");
 
+  if ((settings as { automationPaused?: boolean }).automationPaused && input.trigger === "automatic") {
+    throw new Error("Autopilot is paused.");
+  }
   if (settings.applicationMode === "DRAFT_ONLY") {
     throw new Error("Automation is in Draft-only mode. Change the mode before submitting.");
   }
@@ -106,8 +110,24 @@ export async function submitApplication(input: {
       where: { id: application.id },
       data: { recipient },
     });
-    const result = await sendApplicationEmail(input.userId, application.id);
-    return { channel: "EMAIL" as const, ...result };
+    try {
+      const result = await sendApplicationEmail(input.userId, application.id);
+      await notifyUser({
+        userId: input.userId,
+        type: "notify.application_submitted",
+        subject: `Job Engineer: Application sent to ${application.job.company}`,
+        body: `Your application for ${application.job.title} at ${application.job.company} was sent by email.${result.messageId ? ` Message ID: ${result.messageId}` : ""}`,
+      }).catch(() => undefined);
+      return { channel: "EMAIL" as const, ...result };
+    } catch (e) {
+      await notifyUser({
+        userId: input.userId,
+        type: "notify.application_failed",
+        subject: `Job Engineer: Application failed for ${application.job.company}`,
+        body: `The application for ${application.job.title} at ${application.job.company} failed: ${e instanceof Error ? e.message : "Unknown error"}`,
+      }).catch(() => undefined);
+      throw e;
+    }
   }
 
   if (!application.job.applicationUrl) {
@@ -121,6 +141,28 @@ export async function submitApplication(input: {
     userId: input.userId,
     applicationId: application.id,
   });
+  if (result.status === "SUBMITTED") {
+    await notifyUser({
+      userId: input.userId,
+      type: "notify.application_submitted",
+      subject: `Job Engineer: Application submitted to ${application.job.company}`,
+      body: `Your application for ${application.job.title} at ${application.job.company} was submitted via website automation.${result.confirmation ? ` Confirmation: ${result.confirmation}` : ""}`,
+    }).catch(() => undefined);
+  } else if (result.status === "FAILED") {
+    await notifyUser({
+      userId: input.userId,
+      type: "notify.application_failed",
+      subject: `Job Engineer: Application needs attention (${application.job.company})`,
+      body: `Website application for ${application.job.title} at ${application.job.company} did not complete: ${result.reason ?? result.status}.`,
+    }).catch(() => undefined);
+  } else {
+    await notifyUser({
+      userId: input.userId,
+      type: "notify.approval_required",
+      subject: `Job Engineer: Action required for ${application.job.company}`,
+      body: `Application for ${application.job.title} at ${application.job.company} is paused (${result.status}). ${result.reason ?? "Review and continue manually."}`,
+    }).catch(() => undefined);
+  }
   return { channel: "WEBSITE" as const, ...result };
 }
 

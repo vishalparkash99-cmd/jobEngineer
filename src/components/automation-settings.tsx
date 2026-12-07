@@ -24,10 +24,12 @@ import { Textarea } from "@/components/ui/textarea";
 
 type Mode = "AUTOMATIC" | "APPROVAL_REQUIRED" | "DRAFT_ONLY";
 
+type WorkMode = "ANY" | "REMOTE" | "HYBRID" | "ONSITE";
 type Settings = {
   applicationMode: Mode;
   autoApplyEnabled: boolean;
   autoDiscoveryEnabled: boolean;
+  automationPaused: boolean;
   dailyApplicationLimit: number;
   discoveryIntervalHours: number;
   discoverySources: string[];
@@ -36,6 +38,13 @@ type Settings = {
   locationPriority: string[];
   allowedAutomationDomains: string[];
   blacklistedCompanies: string[];
+  targetJobTitles: string[];
+  preferredTechnologies: string[];
+  preferredCompanies: string[];
+  workMode: WorkMode;
+  minExperience: number | null;
+  minSalary: number | null;
+  minOverallMatch: number;
 };
 
 type Gmail = { configured: boolean; connected: boolean; email: string | null };
@@ -77,6 +86,9 @@ export function AutomationSettings({
   const [domains, setDomains] = useState(initial.allowedAutomationDomains.join("\n"));
   const [companies, setCompanies] = useState(initial.blacklistedCompanies.join("\n"));
   const [locations, setLocations] = useState(initial.locationPriority.join(", "));
+  const [titles, setTitles] = useState(initial.targetJobTitles.join(", "));
+  const [technologies, setTechnologies] = useState(initial.preferredTechnologies.join(", "));
+  const [preferredCompanies, setPreferredCompanies] = useState(initial.preferredCompanies.join(", "));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -105,8 +117,13 @@ export function AutomationSettings({
         body: JSON.stringify({
           ...form,
           locationPriority: locations.split(",").map((item) => item.trim()).filter(Boolean),
+          targetJobTitles: titles.split(",").map((item) => item.trim()).filter(Boolean),
+          preferredTechnologies: technologies.split(",").map((item) => item.trim()).filter(Boolean),
+          preferredCompanies: preferredCompanies.split(",").map((item) => item.trim()).filter(Boolean),
           allowedAutomationDomains: domains.split(/[\n,]/).map((item) => item.trim()).filter(Boolean),
           blacklistedCompanies: companies.split("\n").map((item) => item.trim()).filter(Boolean),
+          minExperience: form.minExperience === null || Number.isNaN(form.minExperience) ? null : Number(form.minExperience),
+          minSalary: form.minSalary === null || Number.isNaN(form.minSalary) ? null : Number(form.minSalary),
         }),
       });
       const data = await response.json();
@@ -151,14 +168,23 @@ export function AutomationSettings({
   return (
     <div className="space-y-6">
       <Card className="space-y-4 p-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold">Application policy</h2>
-            <p className="text-[11px] text-muted-foreground">Choose how much autonomy the agent has.</p>
+            <h2 className="text-sm font-semibold">Autopilot & application policy</h2>
+            <p className="text-[11px] text-muted-foreground">Pause automation anytime. When paused, scheduled discovery and auto-apply are skipped.</p>
           </div>
-          <Badge variant="outline" className="capitalize">
-            {form.applicationMode.replace(/_/g, " ").toLowerCase()}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant={form.automationPaused ? "warning" : "success"}>{form.automationPaused ? "Paused" : "Active"}</Badge>
+            <Badge variant="outline" className="capitalize">{form.applicationMode.replace(/_/g, " ").toLowerCase()}</Badge>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between rounded-xl border border-border bg-foreground/[0.02] p-3">
+          <div>
+            <div className="text-sm font-medium">Pause autopilot</div>
+            <div className="text-[11px] text-muted-foreground">Temporarily stops scheduled discovery and automatic submissions.</div>
+          </div>
+          <Switch checked={form.automationPaused} onCheckedChange={(value) => set("automationPaused", value)} label="Pause autopilot" />
         </div>
         <div className="grid gap-2 md:grid-cols-3">
           {MODES.map((mode) => (
@@ -208,6 +234,46 @@ export function AutomationSettings({
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-2">
+        <Card className="space-y-4 p-5">
+          <h2 className="text-sm font-semibold">Job preferences</h2>
+          <p className="text-[11px] text-muted-foreground">Used by discovery and matching to prioritize relevant roles.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="titles">Target job titles (comma separated)</Label>
+              <Input id="titles" value={titles} onChange={(e) => setTitles(e.target.value)} placeholder="Frontend Engineer, Full Stack Developer" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="tech">Preferred technologies (comma separated)</Label>
+              <Input id="tech" value={technologies} onChange={(e) => setTechnologies(e.target.value)} placeholder="TypeScript, React, Next.js, Node.js" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="workMode">Work mode</Label>
+              <select id="workMode" value={form.workMode} onChange={(e) => set("workMode", e.target.value as WorkMode)} className="h-10 w-full rounded-xl border border-border bg-input px-3 text-sm">
+                <option value="ANY">Any</option>
+                <option value="REMOTE">Remote</option>
+                <option value="HYBRID">Hybrid</option>
+                <option value="ONSITE">On-site</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="minOverall">Minimum match score (%)</Label>
+              <Input id="minOverall" type="number" min={0} max={100} value={form.minOverallMatch} onChange={(e) => set("minOverallMatch", Number(e.target.value))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="minExp">Minimum experience (years)</Label>
+              <Input id="minExp" type="number" min={0} max={60} value={form.minExperience ?? ""} onChange={(e) => set("minExperience", e.target.value === "" ? null : Number(e.target.value))} placeholder="Optional" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="minSalary">Minimum salary (optional)</Label>
+              <Input id="minSalary" type="number" min={0} value={form.minSalary ?? ""} onChange={(e) => set("minSalary", e.target.value === "" ? null : Number(e.target.value))} placeholder="e.g. 120000" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="prefCompanies">Preferred companies (comma separated)</Label>
+              <Input id="prefCompanies" value={preferredCompanies} onChange={(e) => setPreferredCompanies(e.target.value)} placeholder="Optional" />
+            </div>
+          </div>
+        </Card>
+
         <Card className="space-y-4 p-5">
           <h2 className="text-sm font-semibold">Limits & discovery</h2>
           <div className="grid gap-4 sm:grid-cols-2">

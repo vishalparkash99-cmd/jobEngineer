@@ -1,4 +1,4 @@
-# JobPilot AI — Project Status
+# Job Engineer — Project Status
 
 Last updated: 2026-12-03
 Project root: `/data/ai-projects/jobEngineer`

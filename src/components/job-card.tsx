@@ -14,6 +14,7 @@ type JobLike = {
   remote: boolean;
   hybrid: boolean;
   employmentType: string | null;
+  requiredExperience?: string | null;
   requiredSkills: string[];
   salaryMin: number | null;
   salaryMax: number | null;
@@ -21,6 +22,7 @@ type JobLike = {
   postedAt: Date | null;
   isDemo: boolean;
   status?: string;
+  source?: string;
 };
 
 type MatchLike = {
@@ -53,7 +55,7 @@ export function JobCard({ job, match, applicationStatus }: { job: JobLike; match
             {applicationStatus && <StatusBadge status={applicationStatus} />}
           </div>
           <Link href={`/jobs/${job.id}`} className="block">
-            <h3 className="truncate pr-6 text-[15px] font-semibold tracking-tight transition-colors group-hover:text-[#c7bfff]">
+            <h3 className="truncate pr-6 text-[15px] font-semibold tracking-tight transition-colors group-hover:text-primary">
               {job.title}
             </h3>
           </Link>
@@ -90,12 +92,14 @@ export function JobCard({ job, match, applicationStatus }: { job: JobLike; match
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {job.source && <span className="capitalize">{job.source.replace(/[_-]/g, " ")}</span>}
+          {job.requiredExperience && <span>{job.requiredExperience}</span>}
           {job.employmentType && <span>{job.employmentType}</span>}
-          {salary(job) && <span className="text-emerald-300/90">{salary(job)}</span>}
+          {salary(job) && <span className="text-emerald-600 dark:text-emerald-300/90">{salary(job)}</span>}
           {match && <span>Tech {Math.round(match.technicalScore)}%</span>}
         </div>
-        <Link href={`/jobs/${job.id}`} className="inline-flex items-center gap-1 text-[#a99fff] hover:text-white">
+        <Link href={`/jobs/${job.id}`} className="inline-flex items-center gap-1 text-primary hover:opacity-80">
           Review <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>

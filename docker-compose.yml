@@ -3,15 +3,15 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: jobpilot
-      POSTGRES_PASSWORD: jobpilot
-      POSTGRES_DB: jobpilot
+      POSTGRES_USER: jobengineer
+      POSTGRES_PASSWORD: jobengineer
+      POSTGRES_DB: jobengineer
     ports:
       - "5432:5432"
     volumes:
-      - jobpilot_pg:/var/lib/postgresql/data
+      - jobengineer_pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U jobpilot -d jobpilot"]
+      test: ["CMD-SHELL", "pg_isready -U jobengineer -d jobengineer"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -23,7 +23,7 @@ services:
     ports:
       - "6379:6379"
     volumes:
-      - jobpilot_redis:/data
+      - jobengineer_redis:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -42,7 +42,7 @@ services:
         condition: service_healthy
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://jobpilot:jobpilot@postgres:5432/jobpilot?schema=public
+      DATABASE_URL: postgresql://jobengineer:jobengineer@postgres:5432/job-engineer?schema=public
       REDIS_URL: redis://redis:6379
     ports:
       - "3000:3000"
@@ -60,10 +60,10 @@ services:
         condition: service_healthy
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://jobpilot:jobpilot@postgres:5432/jobpilot?schema=public
+      DATABASE_URL: postgresql://jobengineer:jobengineer@postgres:5432/job-engineer?schema=public
       REDIS_URL: redis://redis:6379
     command: ["npm", "run", "worker"]
 
 volumes:
-  jobpilot_pg:
-  jobpilot_redis:
+  jobengineer_pg:
+  jobengineer_redis:

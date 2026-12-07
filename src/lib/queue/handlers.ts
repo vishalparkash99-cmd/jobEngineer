@@ -9,6 +9,8 @@ import { submitApplication } from "@/lib/applications/service";
 import { logActivity, recordTaskFinish, recordTaskStart } from "@/lib/activity";
 import { extractSkills } from "@/lib/discovery/skills";
 import { getRssFeeds } from "@/lib/discovery/adapters/rss";
+import { notifyUser } from "@/lib/notifications";
+import { getOrCreateSettings } from "@/lib/services/settings";
 
 type TaskContext = { queue: string; job: Job; userId?: string | null };
 
@@ -106,6 +108,15 @@ export async function handleMatching(job: Job) {
       queued += 1;
       if (queued >= 25) break;
     }
+    const settings = await getOrCreateSettings(data.userId) as any;
+    if (result.relevant > 0 && settings.notifyOnMatch !== false) {
+      await notifyUser({
+        userId: data.userId,
+        type: "notify.matches",
+        subject: `Job Engineer: ${result.relevant} new matching job${result.relevant === 1 ? "" : "s"}`,
+        body: `We found ${result.relevant} relevant job${result.relevant === 1 ? "" : "s"} for your profile. Open your dashboard to review and apply.`,
+      }).catch(() => undefined);
+    }
     return { ...result, documentsQueued: queued };
   });
 }
@@ -191,8 +202,24 @@ export async function handleFollowUp(job: Job) {
 export async function handleScheduler(job: Job) {
   return withTask({ queue: QUEUE_NAMES.scheduler, job }, async () => {
     const users = await prisma.user.findMany({
-      where: { settings: { autoDiscoveryEnabled: true } },
-      select: { id: true, settings: { select: { discoveryIntervalHours: true } } },
+      where: {
+        settings: {
+          is: {
+            autoDiscoveryEnabled: true,
+            automationPaused: false,
+          },
+        },
+      },
+      select: {
+        id: true,
+        settings: {
+          select: {
+            discoveryIntervalHours: true,
+            autoDiscoveryEnabled: true,
+            automationPaused: true,
+          },
+        },
+      },
     });
     const queued: string[] = [];
     let scheduled = 0;
@@ -209,7 +236,7 @@ export async function handleScheduler(job: Job) {
           QUEUE_NAMES.discovery,
           "discover",
           { userId: user.id, manual: false },
-          { jobId: `scheduled-discovery:${user.id}:${Date.now()}` },
+          { jobId: `scheduled-discovery:${user.id}:${Math.floor(Date.now() / (intervalHours * 3600_000))}` },
         );
         queued.push(user.id);
       }

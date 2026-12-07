@@ -1,8 +1,8 @@
 {
-  "name": "jobpilot-ai",
+  "name": "job-engineer",
   "version": "0.1.0",
   "private": true,
-  "description": "JobPilot AI \u2014 autonomous AI job discovery and application platform",
+  "description": "Job Engineer \u2014 autonomous AI job discovery and application platform",
   "license": "MIT",
   "scripts": {
     "dev": "next dev",

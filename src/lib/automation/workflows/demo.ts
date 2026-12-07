@@ -16,7 +16,7 @@ import {
  */
 export const demoWorkflow: AutomationWorkflow = {
   id: "demo",
-  name: "JobPilot demo application form",
+  name: "Job Engineer demo application form",
   supports(url, job) {
     return job.isDemo && /\/demo\/apply\.html$/.test(url.pathname);
   },

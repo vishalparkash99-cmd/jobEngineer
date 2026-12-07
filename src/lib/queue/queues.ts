@@ -16,12 +16,12 @@ export const QUEUE_NAMES = {
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
 
 const globalForQueue = globalThis as unknown as {
-  jobpilotRedis?: IORedis;
-  jobpilotQueues?: Map<string, Queue>;
+  jobEngineerRedis?: IORedis;
+  jobEngineerQueues?: Map<string, Queue>;
 };
 
 export function getRedisConnection() {
-  if (!globalForQueue.jobpilotRedis) {
+  if (!globalForQueue.jobEngineerRedis) {
     const redis = new IORedis(env.redisUrl, {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
@@ -31,17 +31,17 @@ export function getRedisConnection() {
     redis.on("error", (error) => {
       console.error("[redis]", error.message);
     });
-    globalForQueue.jobpilotRedis = redis;
+    globalForQueue.jobEngineerRedis = redis;
   }
-  return globalForQueue.jobpilotRedis;
+  return globalForQueue.jobEngineerRedis;
 }
 
 export function getQueue(name: QueueName): Queue {
-  if (!globalForQueue.jobpilotQueues) globalForQueue.jobpilotQueues = new Map();
-  let queue = globalForQueue.jobpilotQueues.get(name);
+  if (!globalForQueue.jobEngineerQueues) globalForQueue.jobEngineerQueues = new Map();
+  let queue = globalForQueue.jobEngineerQueues.get(name);
   if (!queue) {
     queue = new Queue(name, { connection: getRedisConnection() });
-    globalForQueue.jobpilotQueues.set(name, queue);
+    globalForQueue.jobEngineerQueues.set(name, queue);
   }
   return queue;
 }

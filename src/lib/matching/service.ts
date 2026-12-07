@@ -44,8 +44,20 @@ export async function runMatchingForUser(
     getOrCreateSettings(userId),
   ]);
 
+  const settingsAny = settings as typeof settings & {
+    preferredTechnologies?: string[];
+    preferredCompanies?: string[];
+    targetJobTitles?: string[];
+    minExperience?: number | null;
+  };
+
+  const mergedSkills = Array.from(new Set([
+    ...profileRecord.skills,
+    ...(settingsAny.preferredTechnologies ?? []),
+  ].map((s) => s.trim()).filter(Boolean)));
+
   const profile = buildMatchProfile({
-    skills: profileRecord.skills,
+    skills: mergedSkills,
     totalExperience: profileRecord.totalExperience,
     currentDesignation: profileRecord.currentDesignation,
     summary: profileRecord.summary,
@@ -69,11 +81,26 @@ export async function runMatchingForUser(
   let exact = 0;
   const relevantJobIds: string[] = [];
 
+  const preferredCompanies = new Set((settingsAny.preferredCompanies ?? []).map((c) => c.trim().toLowerCase()).filter(Boolean));
+  const targetTitles = (settingsAny.targetJobTitles ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+
   for (const job of jobs) {
+    // If user configured target titles, only score jobs that match them.
+    if (targetTitles.length > 0) {
+      const title = job.title.toLowerCase();
+      if (!targetTitles.some((t) => title.includes(t) || t.includes(title))) continue;
+    }
+
     const result = matchJob(profile, job, {
       minTechnicalMatch: settings.minTechnicalMatch,
       minOverallMatch: settings.minOverallMatch,
     });
+    // Soft boost: preferred company nudges score slightly (never bypasses relevance gates).
+    if (preferredCompanies.has(job.company.trim().toLowerCase()) && result.isRelevant) {
+      result.overallScore = Math.min(100, result.overallScore + 3);
+      result.explanation.scoreBreakdown.preferenceBoost = { score: 3, weight: 0, contribution: 3 };
+      result.explanation.whySuitable = [...result.explanation.whySuitable, "Preferred company."].slice(0, 6);
+    }
 
     await prisma.jobMatch.upsert({
       where: { userId_jobId: { userId, jobId: job.id } },

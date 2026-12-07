@@ -45,7 +45,7 @@ export function LoginForm() {
     <form onSubmit={onSubmit} className="space-y-4">
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">Welcome back</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Sign in to your JobPilot workspace.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Sign in to your Job Engineer workspace.</p>
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       <div className="space-y-2">
@@ -73,7 +73,7 @@ export function LoginForm() {
       </p>
       <div className="rounded-xl border border-border bg-white/[0.02] p-3 text-[11px] leading-relaxed text-muted-foreground">
         Seeded local account from <code className="text-foreground">npm run db:seed</code>:{" "}
-        <span className="text-foreground">admin@jobpilot.local</span> /{" "}
+        <span className="text-foreground">admin@jobengineer.local</span> /{" "}
         <span className="text-foreground">ChangeMe123!</span>
       </div>
     </form>

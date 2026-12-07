@@ -24,13 +24,14 @@ export default async function AutomationSettingsPage({
       <PageHeader
         eyebrow="Settings"
         title="Automation & safety"
-        description="Control autonomy, rate limits, discovery cadence, browser allowlists and Gmail delivery."
+        description="Control autopilot, discovery cadence, matching thresholds, submission limits, and connected channels."
       />
       <AutomationSettings
         initial={{
           applicationMode: settings.applicationMode,
           autoApplyEnabled: settings.autoApplyEnabled,
           autoDiscoveryEnabled: settings.autoDiscoveryEnabled,
+          automationPaused: (settings as { automationPaused?: boolean }).automationPaused ?? false,
           dailyApplicationLimit: settings.dailyApplicationLimit,
           discoveryIntervalHours: settings.discoveryIntervalHours,
           discoverySources: settings.discoverySources,
@@ -39,6 +40,13 @@ export default async function AutomationSettingsPage({
           locationPriority: settings.locationPriority,
           allowedAutomationDomains: settings.allowedAutomationDomains,
           blacklistedCompanies: settings.blacklistedCompanies,
+          targetJobTitles: (settings as { targetJobTitles?: string[] }).targetJobTitles ?? [],
+          preferredTechnologies: (settings as { preferredTechnologies?: string[] }).preferredTechnologies ?? [],
+          preferredCompanies: (settings as { preferredCompanies?: string[] }).preferredCompanies ?? [],
+          workMode: ((settings as { workMode?: string }).workMode as "ANY"|"REMOTE"|"HYBRID"|"ONSITE") ?? "ANY",
+          minExperience: (settings as { minExperience?: number | null }).minExperience ?? null,
+          minSalary: (settings as { minSalary?: number | null }).minSalary ?? null,
+          minOverallMatch: settings.minOverallMatch,
         }}
         adapters={listAdapterInfo().map((adapter) => ({ id: adapter.id, name: adapter.name, kind: adapter.kind }))}
         gmail={{ configured: gmail.configured, connected: gmail.connected, email: gmail.email }}

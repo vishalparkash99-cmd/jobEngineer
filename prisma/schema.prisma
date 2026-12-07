@@ -1,4 +1,4 @@
-// JobPilot AI — data model
+// Job Engineer — data model
 // Multi-user from day one so credentials and personal data stay scoped per account.
 
 generator client {
@@ -134,13 +134,21 @@ model AppSettings {
   applicationMode      ApplicationMode @default(APPROVAL_REQUIRED)
   autoApplyEnabled     Boolean         @default(false)
   autoDiscoveryEnabled Boolean         @default(true)
+  automationPaused     Boolean         @default(false)
   discoveryIntervalHours Int           @default(6)
   discoverySources     String[]        @default(["remotive", "arbeitnow", "remoteok"])
-  locationPriority     String[]        @default(["Mohali", "Remote", "Hybrid"])
+  locationPriority     String[]        @default(["Remote", "Hybrid", "On-site"])
+  targetJobTitles      String[]        @default([])
+  preferredTechnologies String[]       @default([])
+  preferredCompanies   String[]        @default([])
+  workMode             String          @default("ANY")
+  minExperience        Float?
+  minSalary            Int?
   maxJobAgeDays        Int             @default(45)
   allowedAutomationDomains String[]    @default([])
   blacklistedCompanies String[]        @default([])
   timezone             String          @default("Asia/Kolkata")
+  theme                String          @default("modern-light")
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 

@@ -50,7 +50,7 @@ export function createLanguageModel(config: AiConfig): LanguageModel {
         name: "openrouter",
         headers: {
           "HTTP-Referer": process.env.OPENROUTER_SITE_URL || process.env.APP_URL || "http://localhost:3000",
-          "X-Title": process.env.OPENROUTER_APP_NAME || "JobPilot AI",
+          "X-Title": process.env.OPENROUTER_APP_NAME || "Job Engineer",
         },
       });
       return openrouter(config.model);

@@ -54,7 +54,7 @@ export const env = {
     };
   },
   get discoveryUserAgent() {
-    return process.env.DISCOVERY_USER_AGENT || "JobPilotAI/0.1 (open-source job agent)";
+    return process.env.DISCOVERY_USER_AGENT || "Job EngineerAI/0.1 (open-source job agent)";
   },
   get demoMode() {
     return (process.env.DEMO_MODE ?? "false").toLowerCase() === "true";

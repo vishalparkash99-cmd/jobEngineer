@@ -99,7 +99,7 @@ export async function runWebsiteApplication(input: {
     },
   });
 
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "jobpilot-"));
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "job-engineer-"));
   const resumePath = path.join(tempDir, "resume.pdf");
   const coverPath = path.join(tempDir, "cover-letter.pdf");
   await fs.writeFile(resumePath, Buffer.from(application.resumeDocument.fileData));
@@ -120,7 +120,7 @@ export async function runWebsiteApplication(input: {
       viewport: { width: 1366, height: 900 },
       acceptDownloads: false,
       userAgent:
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 JobPilotAI/0.1",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 Job EngineerAI/0.1",
     });
 
     await context.route("**/*", async (route) => {

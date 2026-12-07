@@ -5,9 +5,9 @@ import { hashPassword } from "../src/lib/auth/password";
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = (process.env.SEED_ADMIN_EMAIL || "admin@jobpilot.local").toLowerCase().trim();
+  const email = (process.env.SEED_ADMIN_EMAIL || "admin@job-engineer.local").toLowerCase().trim();
   const password = process.env.SEED_ADMIN_PASSWORD || "ChangeMe123!";
-  const name = "JobPilot Admin";
+  const name = "Job Engineer Admin";
 
   const existing = await prisma.user.findUnique({ where: { email } });
   const passwordHash = await hashPassword(password);

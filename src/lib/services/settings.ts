@@ -46,6 +46,8 @@ export async function getOrCreateSettings(userId: string) {
       userId,
       aiProvider: normalizeProvider(env.aiProvider),
       aiModel: env.aiModel || null,
+      theme: "modern-light",
+      locationPriority: ["Remote", "Hybrid", "On-site"],
     },
   });
 }

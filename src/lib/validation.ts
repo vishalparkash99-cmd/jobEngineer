@@ -69,13 +69,21 @@ export const settingsSchema = z.object({
   applicationMode: z.enum(["AUTOMATIC", "APPROVAL_REQUIRED", "DRAFT_ONLY"]).optional(),
   autoApplyEnabled: z.boolean().optional(),
   autoDiscoveryEnabled: z.boolean().optional(),
+  automationPaused: z.boolean().optional(),
   discoveryIntervalHours: z.coerce.number().int().min(1).max(168).optional(),
   discoverySources: z.array(z.string().max(60)).max(20).optional(),
   locationPriority: z.array(z.string().max(80)).max(10).optional(),
+  targetJobTitles: z.array(z.string().max(120)).max(20).optional(),
+  preferredTechnologies: z.array(z.string().max(80)).max(50).optional(),
+  preferredCompanies: z.array(z.string().max(200)).max(50).optional(),
+  workMode: z.enum(["ANY", "REMOTE", "HYBRID", "ONSITE"]).optional(),
+  minExperience: z.coerce.number().min(0).max(60).optional().nullable(),
+  minSalary: z.coerce.number().int().min(0).max(100000000).optional().nullable(),
   maxJobAgeDays: z.coerce.number().int().min(1).max(365).optional(),
   allowedAutomationDomains: z.array(z.string().max(200)).max(100).optional(),
   blacklistedCompanies: z.array(z.string().max(200)).max(200).optional(),
   timezone: z.string().max(80).optional(),
+  theme: z.enum(["modern-light", "midnight-teal", "dark-professional", "green-aurora", "blue-gradient"]).optional(),
 });
 
 export const aiCredentialSchema = z.object({

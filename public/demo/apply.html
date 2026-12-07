@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Demo Application — JobPilot AI</title>
+    <title>Demo Application — Job Engineer AI</title>
     <style>
       :root {
         color-scheme: dark;
@@ -99,12 +99,12 @@
   </head>
   <body>
     <div class="shell">
-      <div class="brand"><div class="logo">J</div> JobPilot AI · local demo form</div>
+      <div class="brand"><div class="logo">J</div> Job Engineer AI · local demo form</div>
       <div class="card">
         <div id="form-view">
           <span class="badge">Demo fixture · no external submission</span>
           <h1 id="job-title">Demo Application</h1>
-          <div class="company" id="job-company">JobPilot AI</div>
+          <div class="company" id="job-company">Job Engineer AI</div>
           <div class="meta">
             <span id="job-location">Local demo</span>
             <span>This page never sends your data anywhere.</span>
@@ -156,7 +156,7 @@
         </div>
       </div>
       <p class="footer">
-        This is an isolated test fixture served by JobPilot AI. It is not affiliated with any employer and is never
+        This is an isolated test fixture served by Job Engineer AI. It is not affiliated with any employer and is never
         used for real applications.
       </p>
     </div>
@@ -173,7 +173,7 @@
 
       const params = new URLSearchParams(window.location.search);
       const slug = params.get("role") || params.get("job") || "";
-      const job = JOBS[slug] || { title: "Demo Application", company: "JobPilot AI", location: "Local demo" };
+      const job = JOBS[slug] || { title: "Demo Application", company: "Job Engineer AI", location: "Local demo" };
       document.title = `${job.title} — ${job.company} · Demo Application`;
       document.getElementById("job-title").textContent = job.title;
       document.getElementById("job-company").textContent = `${job.company} · Demo employer`;

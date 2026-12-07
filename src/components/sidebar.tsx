@@ -10,16 +10,17 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Palette,
   Radar,
   ScrollText,
   Send,
   SlidersHorizontal,
   Sparkles,
   X,
-  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { BrandMark, BrandWordmark } from "@/components/brand";
 
 const NAV = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -29,7 +30,8 @@ const NAV = [
   { href: "/resumes", label: "Resume Manager", icon: FileText },
   { href: "/settings/ai", label: "AI Configuration", icon: Cpu },
   { href: "/settings/preferences", label: "Job Preferences", icon: SlidersHorizontal },
-  { href: "/settings/automation", label: "Automation Settings", icon: Bot },
+  { href: "/settings/automation", label: "Automation", icon: Bot },
+  { href: "/settings/appearance", label: "Appearance", icon: Palette },
   { href: "/activity", label: "Activity Logs", icon: ScrollText },
 ];
 
@@ -47,13 +49,8 @@ export function Sidebar({ user }: { user: { name: string | null; email: string }
   const content = (
     <div className="flex h-full flex-col">
       <Link href="/" className="flex items-center gap-3 px-5 py-6" onClick={() => setOpen(false)}>
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-sky-500 shadow-lg shadow-primary/30">
-          <Zap className="h-5 w-5 text-white" />
-        </div>
-        <div>
-          <div className="text-[15px] font-semibold tracking-tight">JobPilot AI</div>
-          <div className="text-[11px] text-muted-foreground">Autonomous career agent</div>
-        </div>
+        <BrandMark className="h-10 w-10" />
+        <BrandWordmark />
       </Link>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3">
@@ -68,11 +65,11 @@ export function Sidebar({ user }: { user: { name: string | null; email: string }
               className={cn(
                 "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
                 active
-                  ? "bg-primary/15 text-white shadow-[inset_0_0_0_1px_rgba(124,108,255,0.25)]"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
+                  ? "bg-primary/12 text-foreground shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_30%,transparent)]"
+                  : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
               )}
             >
-              <Icon className={cn("h-[18px] w-[18px]", active ? "text-[#a99fff]" : "text-muted-foreground group-hover:text-foreground")} />
+              <Icon className={cn("h-[18px] w-[18px]", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
               {item.label}
               {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
             </Link>
@@ -82,7 +79,7 @@ export function Sidebar({ user }: { user: { name: string | null; email: string }
 
       <div className="border-t border-border p-3">
         <div className="mb-2 flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-[#c7bfff]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
             {(user.name || user.email).slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
@@ -99,16 +96,14 @@ export function Sidebar({ user }: { user: { name: string | null; email: string }
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-[#090b12]/90 backdrop-blur-xl lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-card/85 backdrop-blur-xl lg:block">
         {content}
       </aside>
 
-      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-[#090b12]/90 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-card/90 px-4 py-3 backdrop-blur-xl lg:hidden">
         <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-sky-500">
-            <Zap className="h-4 w-4 text-white" />
-          </div>
-          <span className="text-sm font-semibold">JobPilot AI</span>
+          <BrandMark className="h-8 w-8" />
+          <span className="text-sm font-semibold">Job Engineer</span>
         </Link>
         <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Open navigation">
           <Menu className="h-5 w-5" />
@@ -118,7 +113,7 @@ export function Sidebar({ user }: { user: { name: string | null; email: string }
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setOpen(false)} aria-label="Close" />
-          <div className="absolute inset-y-0 left-0 w-72 border-r border-border bg-[#090b12]">
+          <div className="absolute inset-y-0 left-0 w-72 border-r border-border bg-card">
             <Button
               variant="ghost"
               size="icon"

@@ -37,7 +37,7 @@ export async function fetchWithRetry(
         ...init,
         signal: controller.signal,
         headers: {
-          "user-agent": opts.userAgent || "JobPilotAI/0.1",
+          "user-agent": opts.userAgent || "Job EngineerAI/0.1",
           accept: "application/json, text/xml, application/rss+xml, text/plain, */*",
           ...(init.headers || {}),
         },

@@ -4,20 +4,24 @@ import {
   Bot,
   BriefcaseBusiness,
   CalendarCheck,
+  CheckCircle2,
+  Clock3,
   Cpu,
+  FileSearch,
   FileText,
-  Mail,
+  PauseCircle,
+  PlayCircle,
   Radar,
   Send,
+  ShieldCheck,
   Sparkles,
   Target,
-  TrendingUp,
+  XCircle,
 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth/guard";
 import { getDailyApplicationUsage } from "@/lib/applications/service";
 import { getProviderKey, getOrCreateProfile, getOrCreateSettings } from "@/lib/services/settings";
-import { listProviderStatus } from "@/lib/services/settings";
 import { MetricCard, PageHeader, SectionTitle, EmptyState } from "@/components/ui-blocks";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,8 +29,9 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { JobCard } from "@/components/job-card";
 import { ScoreRing } from "@/components/score-ring";
-import { StatusBadge } from "@/components/status-badge";
-import { formatDate, truncate } from "@/lib/utils";
+import { formatDateTime, truncate } from "@/lib/utils";
+import { getGmailStatus } from "@/lib/email/gmail";
+import { AutopilotControls } from "@/components/autopilot-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -39,84 +44,92 @@ const LEVEL_STYLES: Record<string, string> = {
 
 export default async function OverviewPage() {
   const user = await requireUser();
-  const [settings, profile, usage, providers] = await Promise.all([
+  const [settings, profile, usage, gmail] = await Promise.all([
     getOrCreateSettings(user.id),
     getOrCreateProfile(user.id),
     getDailyApplicationUsage(user.id),
-    listProviderStatus(user.id),
+    getGmailStatus(user.id),
   ]);
   const key = await getProviderKey(user.id, settings.aiProvider);
 
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const [
-    totalJobs,
-    activeJobs,
-    relevantMatches,
-    highMatches,
-    submitted,
-    emailApps,
-    websiteApps,
+    totalDiscovered,
+    matchingJobs,
+    readyToApply,
+    submittedCount,
     interviews,
+    rejected,
+    failed,
     topMatches,
     recentActivity,
-    statusCounts,
+    lastDiscovery,
+    lastRun,
+    nextDueUser,
+    processedToday,
+    recentRuns,
   ] = await Promise.all([
     prisma.job.count(),
-    prisma.job.count({ where: { status: "ACTIVE" } }),
     prisma.jobMatch.count({ where: { userId: user.id, isRelevant: true } }),
-    prisma.jobMatch.count({ where: { userId: user.id, overallScore: { gte: 85 } } }),
+    prisma.application.count({ where: { userId: user.id, status: { in: ["PENDING_SUBMISSION", "DOCUMENTS_GENERATED"] } } }),
     prisma.application.count({ where: { userId: user.id, status: { in: ["SUBMITTED", "EMAIL_SENT", "INTERVIEW"] } } }),
-    prisma.application.count({ where: { userId: user.id, method: "EMAIL", status: { in: ["EMAIL_SENT", "SUBMITTED", "INTERVIEW"] } } }),
-    prisma.application.count({ where: { userId: user.id, method: "WEBSITE", status: { in: ["SUBMITTED", "EMAIL_SENT", "INTERVIEW"] } } }),
     prisma.application.count({ where: { userId: user.id, status: "INTERVIEW" } }),
+    prisma.application.count({ where: { userId: user.id, status: "REJECTED" } }),
+    prisma.application.count({ where: { userId: user.id, status: "FAILED" } }),
     prisma.jobMatch.findMany({
       where: { userId: user.id, isRelevant: true },
       include: { job: true },
-      orderBy: { overallScore: "desc" },
-      take: 3,
+      orderBy: [{ overallScore: "desc" }, { updatedAt: "desc" }],
+      take: 4,
     }),
-    prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 8 }),
-    prisma.application.groupBy({ by: ["status"], where: { userId: user.id }, _count: { _all: true } }),
+    prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 10 }),
+    prisma.activityLog.findFirst({ where: { userId: user.id, type: "discovery.run" }, orderBy: { createdAt: "desc" } }),
+    prisma.taskRun.findFirst({ where: { userId: user.id, queue: { in: ["discovery", "application", "scheduler"] } }, orderBy: { startedAt: "desc" } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { settings: { select: { discoveryIntervalHours: true, autoDiscoveryEnabled: true, automationPaused: true } } } }),
+    prisma.application.count({ where: { userId: user.id, updatedAt: { gte: since24h }, status: { in: ["SUBMITTED", "EMAIL_SENT", "FAILED", "PENDING_SUBMISSION", "DOCUMENTS_GENERATED"] } } }),
+    prisma.automationRun.findMany({
+      where: { userId: user.id },
+      orderBy: { startedAt: "desc" },
+      take: 5,
+      include: { application: { include: { job: { select: { title: true, company: true } } } } },
+    }),
   ]);
 
   const profileFields = [
-    profile.fullName,
-    profile.email,
-    profile.phone,
-    profile.currentLocation,
-    profile.currentDesignation,
-    profile.summary,
-    profile.totalExperience !== null ? "yes" : "",
-    profile.skills.length ? "yes" : "",
-    Array.isArray(profile.experience) && profile.experience.length ? "yes" : "",
-    profile.preferredLocations.length ? "yes" : "",
+    profile.fullName, profile.email, profile.phone, profile.currentLocation, profile.currentDesignation,
+    profile.summary, profile.totalExperience !== null ? "yes" : "", profile.skills.length ? "yes" : "",
+    Array.isArray(profile.experience) && profile.experience.length ? "yes" : "", profile.preferredLocations.length ? "yes" : "",
   ];
   const completion = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100);
-
-  const statusMap = Object.fromEntries(statusCounts.map((row) => [row.status, row._count._all]));
   const agentReady = Boolean(key) && profile.skills.length > 0 && completion >= 50;
+
+  const paused = Boolean(settings.automationPaused);
+  const autoOn = settings.autoDiscoveryEnabled && !paused;
+  const intervalHours = settings.discoveryIntervalHours ?? 6;
+  const nextRun = lastDiscovery
+    ? new Date(lastDiscovery.createdAt.getTime() + intervalHours * 3600_000)
+    : null;
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Command center"
         title={`Welcome back${user.name ? `, ${user.name.split(" ")[0]}` : ""}`}
-        description="Your autonomous job agent at a glance — discovery, matching, documents and submissions."
+        description="Your career pipeline, engineered — discovery, matching, documents, and applications in one place."
         actions={
           <>
             <span className="inline-flex h-8 items-center gap-2 rounded-xl border border-border px-3 text-xs text-muted-foreground">
               <Cpu className="h-4 w-4" /> {settings.aiProvider} · {settings.aiModel || "default model"}
             </span>
             <Link href="/discover">
-              <Button size="sm">
-                <Radar className="h-4 w-4" /> Run discovery
-              </Button>
+              <Button size="sm"><Radar className="h-4 w-4" /> Run discovery</Button>
             </Link>
           </>
         }
       />
 
       <Card className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary/15 via-transparent to-sky-500/10" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary/12 via-transparent to-transparent" />
         <div className="relative grid gap-6 p-6 lg:grid-cols-[1.4fr_1fr]">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -124,124 +137,133 @@ export default async function OverviewPage() {
                 <span className={`h-1.5 w-1.5 rounded-full ${agentReady ? "bg-emerald-400" : "bg-amber-400"}`} />
                 {agentReady ? "Agent ready" : "Setup needed"}
               </Badge>
-              <Badge variant="outline">
-                {settings.applicationMode.replace(/_/g, " ").toLowerCase()}
+              <Badge variant={autoOn ? "primary" : "outline"}>
+                {paused ? "Automation paused" : settings.autoDiscoveryEnabled ? "Automation active" : "Automation off"}
               </Badge>
-              {settings.autoApplyEnabled && <Badge variant="primary">Auto-apply on</Badge>}
+              <Badge variant="outline">{settings.applicationMode.replace(/_/g, " ").toLowerCase()}</Badge>
+              {gmail.connected && <Badge variant="success">Gmail connected</Badge>}
             </div>
             <h2 className="mt-4 max-w-xl text-2xl font-semibold tracking-tight">
-              {agentReady
-                ? "Your pipeline is live. Keep the quality bar high."
-                : "Finish setup to activate the autonomous pipeline."}
+              {agentReady ? "Your pipeline is live. Keep the quality bar high." : "Finish setup to activate the autonomous pipeline."}
             </h2>
             <p className="mt-2 max-w-xl text-sm text-muted-foreground">
               {agentReady
-                ? `${activeJobs} active jobs tracked, ${relevantMatches} above your ${settings.minTechnicalMatch}% technical threshold. ${usage.remaining} application${usage.remaining === 1 ? "" : "s"} left today.`
+                ? `${matchingJobs} relevant matches above your threshold. ${usage.remaining} application${usage.remaining === 1 ? "" : "s"} left today.`
                 : "Add an AI key, complete your profile, and run discovery. Nothing is submitted without your chosen policy."}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              {!key && (
-                <Link href="/settings/ai">
-                  <Button size="sm" variant="secondary">
-                    <Cpu className="h-4 w-4" /> Configure AI
-                  </Button>
-                </Link>
-              )}
-              {completion < 100 && (
-                <Link href="/settings/preferences">
-                  <Button size="sm" variant="secondary">
-                    <Target className="h-4 w-4" /> Complete profile ({completion}%)
-                  </Button>
-                </Link>
-              )}
-              <Link href="/discover">
-                <Button size="sm">
-                  Discover jobs <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+              {!key && <Link href="/settings/ai"><Button size="sm" variant="secondary"><Cpu className="h-4 w-4" /> Configure AI</Button></Link>}
+              {completion < 100 && <Link href="/settings/preferences"><Button size="sm" variant="secondary"><Target className="h-4 w-4" /> Complete profile ({completion}%)</Button></Link>}
+              <Link href="/settings/automation"><Button size="sm" variant="outline"><Bot className="h-4 w-4" /> Automation settings</Button></Link>
             </div>
           </div>
-
-          <div className="flex items-center justify-between gap-5 rounded-2xl border border-border bg-black/20 p-5">
+          <div className="flex items-center justify-between gap-5 rounded-2xl border border-border bg-foreground/[0.02] p-5">
             <ScoreRing score={(usage.used / Math.max(usage.limit, 1)) * 100} label="today" size={92} strokeWidth={8} />
             <div className="flex-1">
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Daily applications</div>
-              <div className="mt-1 text-xl font-semibold">
-                {usage.used} <span className="text-sm font-normal text-muted-foreground">/ {usage.limit}</span>
-              </div>
+              <div className="mt-1 text-xl font-semibold">{usage.used} <span className="text-sm font-normal text-muted-foreground">/ {usage.limit}</span></div>
               <Progress value={(usage.used / Math.max(usage.limit, 1)) * 100} className="mt-2" />
-              <div className="mt-2 text-[11px] text-muted-foreground">
-                {usage.remaining > 0 ? `${usage.remaining} remaining today` : "Limit reached — resets tomorrow"}
-              </div>
+              <div className="mt-2 text-[11px] text-muted-foreground">{usage.remaining > 0 ? `${usage.remaining} remaining today` : "Limit reached — resets tomorrow"}</div>
               <div className="mt-1 text-[10px] text-muted-foreground/70">{usage.timezone}</div>
             </div>
           </div>
         </div>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Jobs discovered" value={totalJobs} hint={`${activeJobs} active`} icon={<BriefcaseBusiness className="h-5 w-5" />} />
-        <MetricCard label="Relevant matches" value={relevantMatches} hint={`${highMatches} above 85%`} accent="info" icon={<Sparkles className="h-5 w-5" />} />
-        <MetricCard label="Applications sent" value={submitted} hint={`${emailApps} email · ${websiteApps} website`} accent="success" icon={<Send className="h-5 w-5" />} />
-        <MetricCard label="Interviews" value={interviews} hint="Keep follow-ups warm" accent="warning" icon={<CalendarCheck className="h-5 w-5" />} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        <MetricCard label="Jobs discovered" value={totalDiscovered} hint="Total in your pipeline" icon={<BriefcaseBusiness className="h-5 w-5" />} />
+        <MetricCard label="Matching my profile" value={matchingJobs} hint="Above your threshold" accent="info" icon={<Sparkles className="h-5 w-5" />} />
+        <MetricCard label="Ready to apply" value={readyToApply} hint="Documents / approval pending" accent="warning" icon={<FileText className="h-5 w-5" />} />
+        <MetricCard label="Applications submitted" value={submittedCount} hint="Email + website submissions" accent="success" icon={<Send className="h-5 w-5" />} />
+        <MetricCard label="Interviews" value={interviews} hint="Keep follow-ups warm" accent="primary" icon={<CalendarCheck className="h-5 w-5" />} />
+        <MetricCard label="Rejected" value={rejected} hint={`${failed} failed`} accent="danger" icon={<XCircle className="h-5 w-5" />} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <div>
-          <SectionTitle
-            action={
-              <Link href="/jobs" className="text-xs text-[#a99fff] hover:text-white">
-                View all matches
-              </Link>
-            }
-          >
-            Top opportunities
-          </SectionTitle>
-          {topMatches.length === 0 ? (
-            <EmptyState
-              title="No matches yet"
-              description="Run discovery to pull jobs, then the deterministic engine will score them against your profile."
-              action={
-                <Link href="/discover">
-                  <Button size="sm">
-                    <Radar className="h-4 w-4" /> Discover jobs
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            <div className="space-y-3">
-              {topMatches.map((match) => (
-                <JobCard key={match.id} job={match.job} match={match} />
-              ))}
+      <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+        <div className="space-y-6">
+          <Card className="p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Bot className="h-4 w-4 text-primary" />
+                  <h2 className="text-sm font-semibold">Autopilot status</h2>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">Background automation runs on the server. It can keep working when you are logged out.</p>
+              </div>
+              <AutopilotControls paused={paused} autoDiscoveryEnabled={settings.autoDiscoveryEnabled} />
             </div>
-          )}
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="rounded-xl border border-border bg-foreground/[0.02] p-3">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Status</div>
+                <div className="mt-1 flex items-center gap-2 text-sm font-medium">
+                  {paused ? <PauseCircle className="h-4 w-4 text-amber-500" /> : <PlayCircle className="h-4 w-4 text-emerald-500" />}
+                  {paused ? "Paused" : autoOn ? "Running on schedule" : "Discovery disabled"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-foreground/[0.02] p-3">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Last execution</div>
+                <div className="mt-1 text-sm font-medium">{formatDateTime(lastDiscovery?.createdAt ?? lastRun?.startedAt ?? null)}</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">{lastDiscovery ? "Last discovery run" : "No run recorded yet"}</div>
+              </div>
+              <div className="rounded-xl border border-border bg-foreground/[0.02] p-3">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Next scheduled execution</div>
+                <div className="mt-1 text-sm font-medium">{paused || !settings.autoDiscoveryEnabled ? "Not scheduled" : formatDateTime(nextRun)}</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">Every {intervalHours}h · {settings.timezone}</div>
+              </div>
+              <div className="rounded-xl border border-border bg-foreground/[0.02] p-3">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Jobs discovered</div>
+                <div className="mt-1 text-sm font-medium">{totalDiscovered}</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">{matchingJobs} relevant to your profile</div>
+              </div>
+              <div className="rounded-xl border border-border bg-foreground/[0.02] p-3">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Applications processed</div>
+                <div className="mt-1 text-sm font-medium">{processedToday}</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">Last 24 hours</div>
+              </div>
+              <div className="rounded-xl border border-border bg-foreground/[0.02] p-3">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Failed applications</div>
+                <div className="mt-1 text-sm font-medium">{failed}</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">Review in Applications</div>
+              </div>
+            </div>
+          </Card>
+
+          <div>
+            <SectionTitle action={<Link href="/jobs" className="text-xs text-primary hover:opacity-80">View all matches</Link>}>
+              Top job matches
+            </SectionTitle>
+            {topMatches.length === 0 ? (
+              <EmptyState
+                title="No matches yet"
+                description="Run discovery to pull jobs, then Job Engineer will score them against your profile."
+                action={<Link href="/discover"><Button size="sm"><Radar className="h-4 w-4" /> Discover jobs</Button></Link>}
+              />
+            ) : (
+              <div className="space-y-3">
+                {topMatches.map((match) => <JobCard key={match.id} job={match.job} match={match} />)}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="space-y-6">
           <div>
-            <SectionTitle
-              action={
-                <Link href="/activity" className="text-xs text-[#a99fff] hover:text-white">
-                  All logs
-                </Link>
-              }
-            >
-              Live activity
+            <SectionTitle action={<Link href="/activity" className="text-xs text-primary hover:opacity-80">All logs</Link>}>
+              Recent activity
             </SectionTitle>
             <Card className="divide-y divide-border">
               {recentActivity.length === 0 ? (
-                <div className="p-5 text-sm text-muted-foreground">Activity will appear here as the agent runs.</div>
+                <div className="p-5 text-sm text-muted-foreground">Activity will appear here as Job Engineer runs.</div>
               ) : (
                 recentActivity.map((log) => (
                   <div key={log.id} className="flex gap-3 p-4">
                     <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${LEVEL_STYLES[log.level] ?? "bg-sky-400"}`} />
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs leading-relaxed">{truncate(log.message, 120)}</div>
+                      <div className="text-xs leading-relaxed">{truncate(log.message, 140)}</div>
                       <div className="mt-1 flex items-center gap-2 text-[10px] uppercase tracking-wide text-muted-foreground">
                         <span>{log.type}</span>
                         <span>·</span>
-                        <span>{formatDate(log.createdAt)}</span>
+                        <span>{formatDateTime(log.createdAt)}</span>
                       </div>
                     </div>
                   </div>
@@ -250,44 +272,36 @@ export default async function OverviewPage() {
             </Card>
           </div>
 
-          <div>
-            <SectionTitle>Pipeline</SectionTitle>
-            <Card className="divide-y divide-border">
-              {[
-                { label: "Awaiting approval", value: statusMap.PENDING_SUBMISSION ?? 0, icon: Bot },
-                { label: "Documents ready", value: statusMap.DOCUMENTS_GENERATED ?? 0, icon: FileText },
-                { label: "Email sent", value: statusMap.EMAIL_SENT ?? 0, icon: Mail },
-                { label: "Submitted", value: statusMap.SUBMITTED ?? 0, icon: TrendingUp },
-              ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between p-4">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <row.icon className="h-4 w-4" /> {row.label}
-                  </div>
-                  <div className="text-sm font-semibold">{row.value}</div>
-                </div>
-              ))}
-            </Card>
-          </div>
-
-          <div>
-            <SectionTitle>Connected providers</SectionTitle>
-            <Card className="p-4">
+          <Card className="p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold">Execution history</h3>
+              <span className="text-[11px] text-muted-foreground">Latest automation runs</span>
+            </div>
+            {recentRuns.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No automation runs yet.</p>
+            ) : (
               <div className="space-y-2">
-                {providers.map((provider) => (
-                  <div key={provider.provider} className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">{provider.label}</span>
-                    {provider.configured ? (
-                      <StatusBadge status={provider.selected ? "ACTIVE" : "DISCOVERED"} />
-                    ) : (
-                      <Link href="/settings/ai" className="text-[#a99fff] hover:text-white">
-                        Configure
-                      </Link>
-                    )}
+                {recentRuns.map((run) => (
+                  <div key={run.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium">{run.application?.job?.title ?? run.workflow}</p>
+                      <p className="truncate text-[11px] text-muted-foreground">{run.application?.job?.company ?? "Automation"} · {formatDateTime(run.startedAt)}</p>
+                    </div>
+                    <Badge variant={run.status === "SUBMITTED" ? "success" : run.status === "FAILED" ? "danger" : "muted"}>{run.status}</Badge>
                   </div>
                 ))}
               </div>
-            </Card>
-          </div>
+            )}
+          </Card>
+
+          <Card className="p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-4 w-4 text-primary" /> Safety defaults</div>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
+              <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" /> Submissions respect your mode, daily limit, and threshold.</li>
+              <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" /> CAPTCHA/OTP/login walls pause automation for manual action.</li>
+              <li className="flex gap-2"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> Use a hosted worker/cron for true always-on execution.</li>
+            </ul>
+          </Card>
         </div>
       </div>
     </div>

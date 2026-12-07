@@ -6,7 +6,7 @@ import { fetchText } from "@/lib/discovery/http";
 
 const parser = new Parser({
   timeout: 20000,
-  headers: { "user-agent": "JobPilotAI/0.1" },
+  headers: { "user-agent": "Job EngineerAI/0.1" },
 });
 
 function guessCompany(title: string, fallback: string) {

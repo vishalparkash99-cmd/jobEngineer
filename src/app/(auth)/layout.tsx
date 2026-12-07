@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { Bot, FileCheck2, Radar, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Bot, FileCheck2, Radar, ShieldCheck, Sparkles } from "lucide-react";
+import { BrandMark, BrandWordmark } from "@/components/brand";
 import { getSessionUser } from "@/lib/auth/session";
 
 const FEATURES = [
@@ -19,27 +20,21 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <div className="absolute inset-0 grid-lines opacity-40" />
         <div className="relative">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-sky-500 shadow-lg shadow-primary/30">
-              <Zap className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <div className="text-lg font-semibold tracking-tight">JobPilot AI</div>
-              <div className="text-xs text-muted-foreground">Autonomous career agent</div>
-            </div>
+            <BrandMark className="h-11 w-11" />
+            <BrandWordmark subtitle="Your career, engineered." className="[&>div:first-child]:text-lg" />
           </div>
           <h1 className="mt-16 max-w-lg text-4xl font-semibold leading-[1.1] tracking-tight">
-            Your job search, <span className="gradient-text">on autopilot</span> — with you in control.
+            Your career, <span className="gradient-text">engineered.</span>
           </h1>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Discover roles, score compatibility, tailor documents and submit applications through channels you
-            explicitly authorize. Bring your own AI key. No lock-in.
+            Discover roles, score compatibility, tailor documents, and submit applications through channels you explicitly authorize. Bring your own AI key. Stay in control.
           </p>
         </div>
 
         <div className="relative grid max-w-lg grid-cols-2 gap-3">
           {FEATURES.map((feature) => (
             <div key={feature.title} className="rounded-2xl border border-border bg-card/50 p-4">
-              <feature.icon className="h-4 w-4 text-[#a99fff]" />
+              <feature.icon className="h-4 w-4 text-primary" />
               <div className="mt-2 text-sm font-medium">{feature.title}</div>
               <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{feature.copy}</div>
             </div>

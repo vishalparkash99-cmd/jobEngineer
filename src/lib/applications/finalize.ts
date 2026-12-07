@@ -25,6 +25,12 @@ export async function finalizeDocumentsForJob(userId: string, jobId: string) {
     return { action: "already_submitted" as const };
   }
 
+  if ((settings as { automationPaused?: boolean }).automationPaused) {
+    await prisma.application.update({ where: { id: application.id }, data: { status: "DOCUMENTS_GENERATED" } });
+    await logActivity({ userId, type: "application.paused", level: "info", message: `Autopilot paused; documents ready for ${application.job.title} at ${application.job.company}`, jobId, applicationId: application.id });
+    return { action: "paused" as const };
+  }
+
   if (settings.applicationMode === "DRAFT_ONLY") {
     await prisma.application.update({
       where: { id: application.id },
