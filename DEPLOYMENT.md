@@ -37,12 +37,18 @@ For autopilot to run when users are not logged in:
    ```bash
    npm run worker
    ```
-3. Configure a scheduler to call the cron endpoint every hour (Vercel Cron is configured in `vercel.json`):
+3. Configure a scheduler to call the cron endpoint:
    ```text
    GET /api/cron/autopilot
    Authorization: Bearer $CRON_SECRET
    ```
    The endpoint enqueues due discovery/follow-up work; the worker performs the actual processing.
+
+   **Free-plan options (Vercel Hobby allows only daily cron):**
+   - Use `vercel.json` daily cron (included) for a once/day trigger.
+   - For hourly runs on free plans, use **GitHub Actions** (`.github/workflows/autopilot-cron.yml`) with repo secrets `APP_URL` and `CRON_SECRET`.
+   - Or use any external cron (cron-job.org, Upstash QStash, etc.) to call the same endpoint.
+   - If your worker runs 24/7, it also registers an internal hourly BullMQ scheduler (`job-engineer-hourly-tick`) automatically.
 4. For serverless-only environments without a worker, use:
    ```text
    GET /api/cron/autopilot?mode=inline
