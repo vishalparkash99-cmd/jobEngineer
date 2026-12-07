@@ -65,20 +65,28 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
     job: jobFilter,
   };
 
-  const [total, matches] = await Promise.all([
-    prisma.jobMatch.count({ where }),
-    prisma.jobMatch.findMany({
-      where,
-      include: { job: true },
-      orderBy: [{ overallScore: "desc" }, { updatedAt: "desc" }],
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-  ]);
+  const total = await prisma.jobMatch.count({ where });
+  const matches = await prisma.jobMatch.findMany({
+    where,
+    include: {
+      job: {
+        select: {
+          id: true, title: true, company: true, location: true, remote: true, hybrid: true,
+          employmentType: true, requiredExperience: true, requiredSkills: true,
+          salaryMin: true, salaryMax: true, salaryCurrency: true, postedAt: true,
+          isDemo: true, status: true, source: true,
+        },
+      },
+    },
+    orderBy: [{ overallScore: "desc" }, { updatedAt: "desc" }],
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
 
-  const applications = matches.length
+  const jobIds = matches.map((match) => match.jobId);
+  const applications = jobIds.length
     ? await prisma.application.findMany({
-        where: { userId: user.id, jobId: { in: matches.map((match) => match.jobId) } },
+        where: { userId: user.id, jobId: { in: jobIds } },
         select: { jobId: true, status: true },
       })
     : [];

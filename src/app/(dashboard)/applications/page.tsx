@@ -52,23 +52,31 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       : {}),
   };
 
-  const [total, applications, allCounts, matches] = await Promise.all([
-    prisma.application.count({ where }),
-    prisma.application.findMany({
-      where,
-      include: {
-        job: true,
-        resumeDocument: { select: { id: true, type: true, format: true, version: true } },
-        coverDocument: { select: { id: true, type: true, format: true, version: true } },
-      },
-      orderBy: [{ updatedAt: "desc" }],
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.application.groupBy({ by: ["status"], where: { userId: user.id }, _count: { _all: true } }),
-    prisma.jobMatch.findMany({ where: { userId: user.id }, select: { jobId: true, overallScore: true } }),
-  ]);
+  const total = await prisma.application.count({ where });
+  const applications = await prisma.application.findMany({
+    where,
+    include: {
+      job: true,
+      resumeDocument: { select: { id: true, type: true, format: true, version: true } },
+      coverDocument: { select: { id: true, type: true, format: true, version: true } },
+    },
+    orderBy: [{ updatedAt: "desc" }],
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
+  const allCounts = await prisma.application.groupBy({
+    by: ["status"],
+    where: { userId: user.id },
+    _count: { _all: true },
+  });
 
+  const jobIds = applications.map((a) => a.jobId);
+  const matches = jobIds.length
+    ? await prisma.jobMatch.findMany({
+        where: { userId: user.id, jobId: { in: jobIds } },
+        select: { jobId: true, overallScore: true },
+      })
+    : [];
   const scoreByJob = new Map(matches.map((match) => [match.jobId, match.overallScore]));
   const counts = Object.fromEntries(allCounts.map((row) => [row.status, row._count._all]));
   const submittedTotal = SUBMITTED_STATUSES.reduce((acc, key) => acc + (counts[key] ?? 0), 0);

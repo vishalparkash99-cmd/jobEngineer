@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -39,7 +40,7 @@ export type SessionUser = {
   role: "ADMIN" | "USER";
 };
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+async function getSessionUserUncached(): Promise<SessionUser | null> {
   try {
     const store = await cookies();
     const token = store.get(SESSION_COOKIE)?.value;
@@ -55,3 +56,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     return null;
   }
 }
+
+// Deduped per server request/render pass.
+export const getSessionUser = cache(getSessionUserUncached);

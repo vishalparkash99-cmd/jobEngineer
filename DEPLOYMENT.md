@@ -28,6 +28,22 @@ npm run db:seed     # optional demo/seed
 
 Migration for this upgrade: `prisma/migrations/20261207120000_job_engineer_branding_theming_autopilot/migration.sql`.
 
+### Serverless connection pooling
+
+Use a pooled PostgreSQL URL for the running app on Vercel/serverless. For Supabase, copy the **Transaction pooler** connection string from the dashboard (host commonly ends in `pooler.supabase.com`, port `6543`) and append:
+
+```text
+?pgbouncer=true&connection_limit=1
+```
+
+Use the **direct** connection (port `5432`) only for Prisma migrations:
+
+```bash
+DATABASE_URL="<direct-url>" npm run db:deploy
+```
+
+Do not use the direct `5432` URL for Vercel runtime traffic. The dashboard/pages also execute read queries sequentially so `connection_limit=1` does not trigger `P2024` timeouts from parallel Prisma calls.
+
 ## Background automation (important)
 
 For autopilot to run when users are not logged in:

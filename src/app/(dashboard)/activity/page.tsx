@@ -53,21 +53,19 @@ export default async function ActivityPage({
       : {}),
   };
 
-  const [total, logs, runs] = await Promise.all([
-    prisma.activityLog.count({ where }),
-    prisma.activityLog.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.automationRun.findMany({
-      where: { userId: user.id },
-      include: { application: { include: { job: { select: { title: true, company: true } } } } },
-      orderBy: { startedAt: "desc" },
-      take: 6,
-    }),
-  ]);
+  const total = await prisma.activityLog.count({ where });
+  const logs = await prisma.activityLog.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
+  const runs = await prisma.automationRun.findMany({
+    where: { userId: user.id },
+    include: { application: { include: { job: { select: { title: true, company: true } } } } },
+    orderBy: { startedAt: "desc" },
+    take: 6,
+  });
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (updates: Record<string, string | undefined>) => {

@@ -38,39 +38,56 @@ export function normalizeProvider(value: string | undefined | null): AiProvider 
   return PROVIDERS.includes(candidate) ? candidate : "google";
 }
 
-export async function getOrCreateSettings(userId: string) {
+async function _getOrCreateSettings(userId: string) {
   const existing = await prisma.appSettings.findUnique({ where: { userId } });
   if (existing) return existing;
-  return prisma.appSettings.create({
-    data: {
-      userId,
-      aiProvider: normalizeProvider(env.aiProvider),
-      aiModel: env.aiModel || null,
-      theme: "modern-light",
-      locationPriority: ["Remote", "Hybrid", "On-site"],
-    },
-  });
+  try {
+    return await prisma.appSettings.create({
+      data: {
+        userId,
+        aiProvider: normalizeProvider(env.aiProvider),
+        aiModel: env.aiModel || null,
+        theme: "modern-light",
+        locationPriority: ["Remote", "Hybrid", "On-site"],
+      },
+    });
+  } catch {
+    // Race-safe: if another request created it, read it.
+    const again = await prisma.appSettings.findUnique({ where: { userId } });
+    if (again) return again;
+    throw new Error("Unable to load settings");
+  }
 }
+export const getOrCreateSettings = _getOrCreateSettings;
 
-export async function getOrCreateProfile(userId: string) {
+async function _getOrCreateProfile(userId: string) {
   const existing = await prisma.candidateProfile.findUnique({ where: { userId } });
   if (existing) return existing;
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-  return prisma.candidateProfile.create({
-    data: {
-      userId,
-      fullName: user.name || "",
-      email: user.email,
-      skills: [],
-      employmentTypes: [],
-      preferredLocations: [],
-    },
-  });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true } });
+  if (!user) throw new Error("User not found");
+  try {
+    return await prisma.candidateProfile.create({
+      data: {
+        userId,
+        fullName: user.name || "",
+        email: user.email,
+        skills: [],
+        employmentTypes: [],
+        preferredLocations: [],
+      },
+    });
+  } catch {
+    const again = await prisma.candidateProfile.findUnique({ where: { userId } });
+    if (again) return again;
+    throw new Error("Unable to load profile");
+  }
 }
+export const getOrCreateProfile = _getOrCreateProfile;
 
-export async function getProviderKey(userId: string, provider: AiProvider) {
+async function _getProviderKey(userId: string, provider: AiProvider) {
   const credential = await prisma.providerCredential.findUnique({
     where: { userId_provider: { userId, provider } },
+    select: { encryptedKey: true, keyHint: true },
   });
   if (credential) {
     const { decryptSecret } = await import("@/lib/security/crypto");
@@ -80,6 +97,7 @@ export async function getProviderKey(userId: string, provider: AiProvider) {
   if (envKey) return { key: envKey, source: "env" as const, hint: undefined };
   return null;
 }
+export const getProviderKey = _getProviderKey;
 
 export async function resolveAiConfig(userId: string) {
   const settings = await getOrCreateSettings(userId);
@@ -97,10 +115,11 @@ export async function resolveAiConfig(userId: string) {
 }
 
 export async function listProviderStatus(userId: string) {
-  const [settings, credentials] = await Promise.all([
-    getOrCreateSettings(userId),
-    prisma.providerCredential.findMany({ where: { userId } }),
-  ]);
+  const settings = await getOrCreateSettings(userId);
+  const credentials = await prisma.providerCredential.findMany({
+    where: { userId },
+    select: { provider: true, keyHint: true },
+  });
   return PROVIDERS.map((provider) => {
     const stored = credentials.find((c) => c.provider === provider);
     return {

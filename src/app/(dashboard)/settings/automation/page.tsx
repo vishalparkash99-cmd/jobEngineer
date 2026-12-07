@@ -13,11 +13,9 @@ export default async function AutomationSettingsPage({
   searchParams: Promise<{ gmail?: string }>;
 }) {
   const user = await requireUser();
-  const [settings, gmail, params] = await Promise.all([
-    getOrCreateSettings(user.id),
-    getGmailStatus(user.id),
-    searchParams,
-  ]);
+  const settings = await getOrCreateSettings(user.id);
+  const gmail = await getGmailStatus(user.id);
+  const params = await searchParams;
 
   return (
     <div className="space-y-6">

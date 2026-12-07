@@ -53,7 +53,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   });
   if (!job) notFound();
 
-  const [settings, gmail] = await Promise.all([getOrCreateSettings(user.id), getGmailStatus(user.id)]);
+  const settings = await getOrCreateSettings(user.id);
+  const gmail = await getGmailStatus(user.id);
   const match = job.matches[0] ?? null;
   const application = job.applications[0] ?? null;
   const explanation = (match?.explanation ?? null) as Explanation | null;

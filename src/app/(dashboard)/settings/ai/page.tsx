@@ -8,15 +8,13 @@ export const dynamic = "force-dynamic";
 
 export default async function AiSettingsPage() {
   const user = await requireUser();
-  const [providers, settings, usage] = await Promise.all([
-    listProviderStatus(user.id),
-    getOrCreateSettings(user.id),
-    prisma.aiUsage.aggregate({
-      where: { userId: user.id },
-      _sum: { promptTokens: true, completionTokens: true, totalTokens: true },
-      _count: { _all: true },
-    }),
-  ]);
+  const providers = await listProviderStatus(user.id);
+  const settings = await getOrCreateSettings(user.id);
+  const usage = await prisma.aiUsage.aggregate({
+    where: { userId: user.id },
+    _sum: { promptTokens: true, completionTokens: true, totalTokens: true },
+    _count: { _all: true },
+  });
 
   return (
     <div className="space-y-6">

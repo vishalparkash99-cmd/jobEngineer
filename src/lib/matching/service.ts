@@ -39,10 +39,8 @@ export async function runMatchingForUser(
   userId: string,
   opts: { jobIds?: string[]; limit?: number } = {},
 ) {
-  const [profileRecord, settings] = await Promise.all([
-    getOrCreateProfile(userId),
-    getOrCreateSettings(userId),
-  ]);
+  const profileRecord = await getOrCreateProfile(userId);
+  const settings = await getOrCreateSettings(userId);
 
   const settingsAny = settings as typeof settings & {
     preferredTechnologies?: string[];

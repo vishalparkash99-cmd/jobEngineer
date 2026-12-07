@@ -10,13 +10,11 @@ import { logActivity } from "@/lib/activity";
  * is AUTOMATIC. Approval-required simply parks the application for a human.
  */
 export async function finalizeDocumentsForJob(userId: string, jobId: string) {
-  const [application, settings] = await Promise.all([
-    prisma.application.findUnique({
-      where: { userId_jobId: { userId, jobId } },
-      include: { job: true },
-    }),
-    getOrCreateSettings(userId),
-  ]);
+  const settings = await getOrCreateSettings(userId);
+  const application = await prisma.application.findUnique({
+    where: { userId_jobId: { userId, jobId } },
+    include: { job: true },
+  });
   if (!application) return { action: "none" as const };
   if (!application.resumeDocumentId || !application.coverDocumentId) {
     return { action: "none" as const };
@@ -71,7 +69,7 @@ export async function finalizeDocumentsForJob(userId: string, jobId: string) {
     return { action: "approval_required" as const };
   }
 
-  const usage = await getDailyApplicationUsage(userId);
+  const usage = await getDailyApplicationUsage(userId, settings);
   if (usage.remaining <= 0) {
     await prisma.application.update({
       where: { id: application.id },

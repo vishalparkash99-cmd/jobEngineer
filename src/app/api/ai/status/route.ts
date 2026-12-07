@@ -5,15 +5,13 @@ import { getOrCreateSettings, listProviderStatus, DEFAULT_MODELS, PROVIDER_LABEL
 export async function GET() {
   try {
     const user = await requireApiUser();
-    const [providers, settings, usage] = await Promise.all([
-      listProviderStatus(user.id),
-      getOrCreateSettings(user.id),
-      prisma.aiUsage.aggregate({
-        where: { userId: user.id },
-        _sum: { promptTokens: true, completionTokens: true, totalTokens: true },
-        _count: { _all: true },
-      }),
-    ]);
+    const providers = await listProviderStatus(user.id);
+    const settings = await getOrCreateSettings(user.id);
+    const usage = await prisma.aiUsage.aggregate({
+      where: { userId: user.id },
+      _sum: { promptTokens: true, completionTokens: true, totalTokens: true },
+      _count: { _all: true },
+    });
     return Response.json({
       providers,
       labels: PROVIDER_LABELS,

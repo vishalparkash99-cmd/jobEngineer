@@ -16,3 +16,4 @@ test-results
 prisma/*.db
 *.tsbuildinfo
 next-env.d.ts
+/jengineer.zip

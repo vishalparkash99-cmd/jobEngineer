@@ -114,8 +114,11 @@ export async function saveGmailAccount(userId: string, email: string, credential
   });
 }
 
-export async function getGmailStatus(userId: string) {
-  const account = await prisma.gmailAccount.findUnique({ where: { userId } });
+async function _getGmailStatus(userId: string) {
+  const account = await prisma.gmailAccount.findUnique({
+    where: { userId },
+    select: { email: true, connectedAt: true },
+  });
   return {
     configured: gmailConfigured(),
     connected: Boolean(account),
@@ -123,6 +126,7 @@ export async function getGmailStatus(userId: string) {
     connectedAt: account?.connectedAt ?? null,
   };
 }
+export const getGmailStatus = _getGmailStatus;
 
 export async function disconnectGmail(userId: string) {
   await prisma.gmailAccount.deleteMany({ where: { userId } });

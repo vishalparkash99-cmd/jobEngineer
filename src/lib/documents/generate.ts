@@ -458,10 +458,8 @@ export async function generateDocumentsForJob(input: {
   formats?: DocumentFormat[];
   includeEmailDraft?: boolean;
 }): Promise<GeneratedBundle> {
-  const [profile, job] = await Promise.all([
-    getOrCreateProfile(input.userId),
-    prisma.job.findUnique({ where: { id: input.jobId } }),
-  ]);
+  const profile = await getOrCreateProfile(input.userId);
+  const job = await prisma.job.findUnique({ where: { id: input.jobId } });
   if (!job) throw new Error("Job not found");
   if (!profile.fullName || !profile.email) {
     throw new Error("Complete your candidate profile (name and email) before generating documents.");

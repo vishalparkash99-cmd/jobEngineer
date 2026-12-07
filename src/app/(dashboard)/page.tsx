@@ -44,56 +44,81 @@ const LEVEL_STYLES: Record<string, string> = {
 
 export default async function OverviewPage() {
   const user = await requireUser();
-  const [settings, profile, usage, gmail] = await Promise.all([
-    getOrCreateSettings(user.id),
-    getOrCreateProfile(user.id),
-    getDailyApplicationUsage(user.id),
-    getGmailStatus(user.id),
-  ]);
+  const settings = await getOrCreateSettings(user.id);
+  const profile = await getOrCreateProfile(user.id);
+  const usage = await getDailyApplicationUsage(user.id, settings);
+  const gmail = await getGmailStatus(user.id);
   const key = await getProviderKey(user.id, settings.aiProvider);
 
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const [
-    totalDiscovered,
-    matchingJobs,
-    readyToApply,
-    submittedCount,
-    interviews,
-    rejected,
-    failed,
-    topMatches,
-    recentActivity,
-    lastDiscovery,
-    lastRun,
-    nextDueUser,
-    processedToday,
-    recentRuns,
-  ] = await Promise.all([
-    prisma.job.count(),
-    prisma.jobMatch.count({ where: { userId: user.id, isRelevant: true } }),
-    prisma.application.count({ where: { userId: user.id, status: { in: ["PENDING_SUBMISSION", "DOCUMENTS_GENERATED"] } } }),
-    prisma.application.count({ where: { userId: user.id, status: { in: ["SUBMITTED", "EMAIL_SENT", "INTERVIEW"] } } }),
-    prisma.application.count({ where: { userId: user.id, status: "INTERVIEW" } }),
-    prisma.application.count({ where: { userId: user.id, status: "REJECTED" } }),
-    prisma.application.count({ where: { userId: user.id, status: "FAILED" } }),
-    prisma.jobMatch.findMany({
-      where: { userId: user.id, isRelevant: true },
-      include: { job: true },
-      orderBy: [{ overallScore: "desc" }, { updatedAt: "desc" }],
-      take: 4,
-    }),
-    prisma.activityLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 10 }),
-    prisma.activityLog.findFirst({ where: { userId: user.id, type: "discovery.run" }, orderBy: { createdAt: "desc" } }),
-    prisma.taskRun.findFirst({ where: { userId: user.id, queue: { in: ["discovery", "application", "scheduler"] } }, orderBy: { startedAt: "desc" } }),
-    prisma.user.findUnique({ where: { id: user.id }, select: { settings: { select: { discoveryIntervalHours: true, autoDiscoveryEnabled: true, automationPaused: true } } } }),
-    prisma.application.count({ where: { userId: user.id, updatedAt: { gte: since24h }, status: { in: ["SUBMITTED", "EMAIL_SENT", "FAILED", "PENDING_SUBMISSION", "DOCUMENTS_GENERATED"] } } }),
-    prisma.automationRun.findMany({
-      where: { userId: user.id },
-      orderBy: { startedAt: "desc" },
-      take: 5,
-      include: { application: { include: { job: { select: { title: true, company: true } } } } },
-    }),
-  ]);
+  const totalDiscovered = await prisma.job.count({ where: { status: "ACTIVE" } });
+  const matchingJobs = await prisma.jobMatch.count({ where: { userId: user.id, isRelevant: true } });
+  const statusGroups = await prisma.application.groupBy({
+    by: ["status"],
+    where: { userId: user.id },
+    _count: { _all: true },
+  });
+  const processedToday = await prisma.application.count({
+    where: {
+      userId: user.id,
+      updatedAt: { gte: since24h },
+      status: { in: ["SUBMITTED", "EMAIL_SENT", "FAILED", "PENDING_SUBMISSION", "DOCUMENTS_GENERATED"] },
+    },
+  });
+  const topMatches = await prisma.jobMatch.findMany({
+    where: { userId: user.id, isRelevant: true },
+    include: {
+      job: {
+        select: {
+          id: true, title: true, company: true, location: true, remote: true, hybrid: true,
+          employmentType: true, requiredExperience: true, requiredSkills: true,
+          salaryMin: true, salaryMax: true, salaryCurrency: true, postedAt: true,
+          isDemo: true, status: true, source: true,
+        },
+      },
+    },
+    orderBy: [{ overallScore: "desc" }, { updatedAt: "desc" }],
+    take: 4,
+  });
+  const recentActivity = await prisma.activityLog.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: { id: true, level: true, message: true, type: true, createdAt: true },
+  });
+  const lastDiscovery = await prisma.activityLog.findFirst({
+    where: { userId: user.id, type: "discovery.run" },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  const lastRun = await prisma.taskRun.findFirst({
+    where: { userId: user.id, queue: { in: ["discovery", "application", "scheduler"] } },
+    orderBy: { startedAt: "desc" },
+    select: { startedAt: true },
+  });
+  const recentRuns = await prisma.automationRun.findMany({
+    where: { userId: user.id },
+    orderBy: { startedAt: "desc" },
+    take: 5,
+    select: {
+      id: true,
+      status: true,
+      startedAt: true,
+      workflow: true,
+      application: { select: { job: { select: { title: true, company: true } } } },
+    },
+  });
+
+  const statusCount = (statuses: string[]) =>
+    statusGroups
+      .filter((g) => statuses.includes(g.status))
+      .reduce((sum, g) => sum + g._count._all, 0);
+
+  const readyToApply = statusCount(["PENDING_SUBMISSION", "DOCUMENTS_GENERATED"]);
+  const submittedCount = statusCount(["SUBMITTED", "EMAIL_SENT", "INTERVIEW"]);
+  const interviews = statusCount(["INTERVIEW"]);
+  const rejected = statusCount(["REJECTED"]);
+  const failed = statusCount(["FAILED"]);
 
   const profileFields = [
     profile.fullName, profile.email, profile.phone, profile.currentLocation, profile.currentDesignation,

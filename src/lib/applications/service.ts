@@ -1,3 +1,4 @@
+import type { AppSettings } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getOrCreateSettings } from "@/lib/services/settings";
 import { sendApplicationEmail } from "@/lib/email/send";
@@ -38,9 +39,13 @@ export function startOfDayInTimeZone(timezone: string, now = new Date()) {
   }
 }
 
-export async function getDailyApplicationUsage(userId: string) {
-  const settings = await getOrCreateSettings(userId);
-  const since = startOfDayInTimeZone(settings.timezone);
+
+async function _getDailyApplicationUsage(
+  userId: string,
+  settings?: Pick<AppSettings, "timezone" | "dailyApplicationLimit">,
+) {
+  const resolved = settings ?? await getOrCreateSettings(userId);
+  const since = startOfDayInTimeZone(resolved.timezone);
   const used = await prisma.application.count({
     where: {
       userId,
@@ -50,12 +55,13 @@ export async function getDailyApplicationUsage(userId: string) {
   });
   return {
     used,
-    limit: settings.dailyApplicationLimit,
-    remaining: Math.max(0, settings.dailyApplicationLimit - used),
+    limit: resolved.dailyApplicationLimit,
+    remaining: Math.max(0, resolved.dailyApplicationLimit - used),
     since,
-    timezone: settings.timezone,
+    timezone: resolved.timezone,
   };
 }
+export const getDailyApplicationUsage = _getDailyApplicationUsage;
 
 export async function submitApplication(input: {
   userId: string;
@@ -63,13 +69,11 @@ export async function submitApplication(input: {
   approved?: boolean;
   trigger?: "manual" | "automatic";
 }) {
-  const [application, settings] = await Promise.all([
-    prisma.application.findFirst({
-      where: { id: input.applicationId, userId: input.userId },
-      include: { job: true },
-    }),
-    getOrCreateSettings(input.userId),
-  ]);
+  const settings = await getOrCreateSettings(input.userId);
+  const application = await prisma.application.findFirst({
+    where: { id: input.applicationId, userId: input.userId },
+    include: { job: true },
+  });
   if (!application) throw new Error("Application not found");
 
   if ((settings as { automationPaused?: boolean }).automationPaused && input.trigger === "automatic") {
@@ -94,7 +98,7 @@ export async function submitApplication(input: {
     throw new Error("Generate the tailored resume and cover letter first.");
   }
 
-  const usage = await getDailyApplicationUsage(input.userId);
+  const usage = await getDailyApplicationUsage(input.userId, settings);
   if (usage.remaining <= 0) {
     throw new Error(
       `Daily application limit reached (${usage.used}/${usage.limit}). Try again tomorrow or raise the limit.`,

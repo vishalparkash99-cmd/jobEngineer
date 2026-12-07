@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "15mb",
     },
+    optimizePackageImports: ["lucide-react", "date-fns"],
   },
 };
 
